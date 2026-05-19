@@ -1,0 +1,93 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import 'leaflet/dist/leaflet.css';
+
+body {
+  margin: 0;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background: #FBF6EE;
+  color: #1A1A1A;
+}
+
+.font-odia {
+  font-family: 'Noto Sans Oriya', 'Noto Sans', sans-serif;
+}
+
+code {
+  font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New', monospace;
+}
+
+@layer base {
+  :root {
+    --background: 36 56% 96%;
+    --foreground: 0 0% 10%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 10%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 10%;
+    --primary: 0 0% 9%;
+    --primary-foreground: 0 0% 98%;
+    --secondary: 0 0% 96.1%;
+    --secondary-foreground: 0 0% 9%;
+    --muted: 0 0% 96.1%;
+    --muted-foreground: 0 0% 45.1%;
+    --accent: 0 70% 35%;
+    --accent-foreground: 0 0% 98%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 89.8%;
+    --input: 0 0% 89.8%;
+    --ring: 0 0% 3.9%;
+    --radius: 0.5rem;
+  }
+}
+
+
+/* Leaflet pane background — light cream */
+.leaflet-container {
+  background: #FBF6EE !important;
+  font-family: inherit;
+    z-index: 0;
+}
+
+/* Ensure shadcn popovers/dropdowns appear above leaflet (which uses z-400+) */
+[data-radix-popper-content-wrapper] {
+  z-index: 1100 !important;
+}
+
+/* Custom cluster circle */
+.ak-cluster {
+  background: #7A1E1E;
+  color: #fff;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  border: 2px solid #fff;
+  box-shadow: 0 2px 6px rgba(122,30,30,0.25);
+  font-variant-numeric: tabular-nums;
+}
+.ak-cluster.low { background: #E8A4A4; color: #7A1E1E; }
+.ak-cluster.medium { background: #D97706; color: #fff; }
+.ak-cluster.resolved { background: #2E9D5E; color: #fff; }
+
+.ak-marker {
+  background: #7A1E1E;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+}
+.ak-marker.resolved { background: #2E9D5E; }
+
+.scrollbar-thin::-webkit-scrollbar { width: 6px; }
+.scrollbar-thin::-webkit-scrollbar-thumb { background: #00000022; border-radius: 4px; }
+
+.fade-in { animation: fadeIn 0.35s ease both; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px);} to { opacity: 1; transform: none; } }

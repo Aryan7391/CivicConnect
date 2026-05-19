@@ -1,0 +1,505 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AmaKachra — BMC Admin Dashboard</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f4; color: #1a1a1a; min-height: 100vh; }
+
+    /* ── Login ── */
+    #login-screen {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #f5f5f4;
+    }
+    .login-box {
+      background: white; border-radius: 12px; padding: 40px 36px; width: 100%; max-width: 380px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+    }
+    .login-logo { font-size: 22px; font-weight: 700; color: #7A1E1E; margin-bottom: 6px; }
+    .login-sub { font-size: 13px; color: #888; margin-bottom: 28px; }
+    .login-box input {
+      width: 100%; border: 1px solid #e5e5e5; border-radius: 8px; padding: 10px 14px;
+      font-size: 14px; margin-bottom: 12px; outline: none; transition: border 0.2s;
+    }
+    .login-box input:focus { border-color: #7A1E1E; }
+    .login-btn {
+      width: 100%; background: #7A1E1E; color: white; border: none; border-radius: 8px;
+      padding: 11px; font-size: 14px; font-weight: 600; cursor: pointer; transition: background 0.2s;
+    }
+    .login-btn:hover { background: #6a1919; }
+    .login-error { color: #dc2626; font-size: 12px; margin-top: 8px; display: none; }
+
+    /* ── Dashboard ── */
+    #dashboard { display: none; }
+    .topbar {
+      background: white; border-bottom: 1px solid #e5e5e5; padding: 0 24px;
+      display: flex; align-items: center; justify-content: space-between; height: 56px;
+      position: sticky; top: 0; z-index: 100;
+    }
+    .topbar-logo { font-size: 16px; font-weight: 700; color: #7A1E1E; }
+    .topbar-logo span { color: #1a1a1a; }
+    .topbar-right { display: flex; align-items: center; gap: 12px; }
+    .logout-btn {
+      background: none; border: 1px solid #e5e5e5; border-radius: 6px; padding: 6px 14px;
+      font-size: 13px; cursor: pointer; color: #555; transition: all 0.2s;
+    }
+    .logout-btn:hover { border-color: #7A1E1E; color: #7A1E1E; }
+
+    /* ── Stats row ── */
+    .stats-row {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+      padding: 20px 24px 0;
+    }
+    .stat-card {
+      background: white; border-radius: 10px; padding: 16px 20px;
+      border: 1px solid #e5e5e5;
+    }
+    .stat-label { font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 0.05em; }
+    .stat-value { font-size: 28px; font-weight: 700; margin-top: 4px; }
+    .stat-value.red { color: #7A1E1E; }
+    .stat-value.orange { color: #ea580c; }
+    .stat-value.green { color: #16a34a; }
+    .stat-value.gray { color: #555; }
+
+    /* ── Filters ── */
+    .filters {
+      padding: 16px 24px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    }
+    .filter-select {
+      border: 1px solid #e5e5e5; border-radius: 8px; padding: 7px 12px; font-size: 13px;
+      background: white; outline: none; cursor: pointer; color: #444;
+    }
+    .filter-select:focus { border-color: #7A1E1E; }
+    .refresh-btn {
+      margin-left: auto; background: #7A1E1E; color: white; border: none; border-radius: 8px;
+      padding: 8px 16px; font-size: 13px; font-weight: 500; cursor: pointer;
+    }
+
+    /* ── Table ── */
+    .table-wrap { padding: 0 24px 40px; overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; background: white; border-radius: 10px; overflow: hidden; border: 1px solid #e5e5e5; font-size: 13px; }
+    thead { background: #fafaf9; }
+    th { padding: 11px 14px; text-align: left; font-size: 11px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: 0.05em; border-bottom: 1px solid #e5e5e5; white-space: nowrap; }
+    td { padding: 13px 14px; border-bottom: 1px solid #f0f0f0; vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: #fafaf9; }
+
+    .badge {
+      display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 600;
+    }
+    .badge.high { background: #fee2e2; color: #991b1b; }
+    .badge.medium { background: #ffedd5; color: #9a3412; }
+    .badge.low { background: #fef9c3; color: #854d0e; }
+    .badge.active { background: #fee2e2; color: #991b1b; }
+    .badge.in_progress { background: #dbeafe; color: #1e40af; }
+    .badge.resolved { background: #dcfce7; color: #166534; }
+
+    .report-id { font-family: monospace; font-size: 11px; color: #888; }
+    .ward-name { font-weight: 600; color: #1a1a1a; }
+    .ward-zone { font-size: 11px; color: #aaa; margin-top: 2px; }
+
+    /* ── Action buttons ── */
+    .actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .btn {
+      border: none; border-radius: 6px; padding: 6px 12px; font-size: 12px;
+      font-weight: 500; cursor: pointer; transition: all 0.15s; white-space: nowrap;
+    }
+    .btn-progress { background: #dbeafe; color: #1e40af; }
+    .btn-progress:hover { background: #bfdbfe; }
+    .btn-resolve { background: #dcfce7; color: #166534; }
+    .btn-resolve:hover { background: #bbf7d0; }
+    .btn-delete { background: #fee2e2; color: #991b1b; }
+    .btn-delete:hover { background: #fecaca; }
+    .btn-directions { background: #f3f4f6; color: #374151; display: flex; align-items: center; gap: 4px; }
+    .btn-directions:hover { background: #e5e7eb; }
+    .btn-directions svg { width: 12px; height: 12px; }
+
+    /* ── Photo thumbnail ── */
+    .photo-thumb {
+      width: 48px; height: 48px; object-fit: cover; border-radius: 6px; cursor: pointer;
+      border: 1px solid #e5e5e5; transition: transform 0.15s;
+    }
+    .photo-thumb:hover { transform: scale(1.05); }
+    .no-photo { width: 48px; height: 48px; background: #f5f5f4; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 18px; border: 1px dashed #ddd; }
+
+    /* ── Resolve modal ── */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4);
+      z-index: 1000; align-items: center; justify-content: center; backdrop-filter: blur(2px);
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: white; border-radius: 12px; padding: 28px; width: 100%; max-width: 440px;
+      box-shadow: 0 8px 40px rgba(0,0,0,0.15);
+    }
+    .modal h3 { font-size: 16px; font-weight: 700; margin-bottom: 6px; }
+    .modal p { font-size: 13px; color: #666; margin-bottom: 20px; }
+    .modal-report-info { background: #f5f5f4; border-radius: 8px; padding: 12px 14px; margin-bottom: 20px; font-size: 13px; }
+    .modal-report-info strong { display: block; font-size: 14px; margin-bottom: 4px; }
+    .photo-upload-area {
+      border: 2px dashed #e5e5e5; border-radius: 8px; padding: 24px; text-align: center;
+      cursor: pointer; transition: border 0.2s; margin-bottom: 16px;
+    }
+    .photo-upload-area:hover { border-color: #7A1E1E; }
+    .photo-upload-area input { display: none; }
+    .photo-preview { width: 100%; height: 160px; object-fit: cover; border-radius: 8px; margin-bottom: 16px; display: none; }
+    .modal-actions { display: flex; gap: 10px; }
+    .modal-confirm {
+      flex: 1; background: #16a34a; color: white; border: none; border-radius: 8px;
+      padding: 10px; font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    .modal-confirm:hover { background: #15803d; }
+    .modal-cancel {
+      flex: 1; background: #f5f5f4; color: #555; border: 1px solid #e5e5e5; border-radius: 8px;
+      padding: 10px; font-size: 14px; cursor: pointer;
+    }
+    .modal-cancel:hover { background: #e5e5e5; }
+
+    /* ── Photo lightbox ── */
+    .lightbox {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.85);
+      z-index: 2000; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img { max-width: 90vw; max-height: 85vh; border-radius: 8px; object-fit: contain; }
+    .lightbox-close { position: absolute; top: 20px; right: 24px; color: white; font-size: 28px; cursor: pointer; }
+
+    /* ── Loading ── */
+    .loading { text-align: center; padding: 60px; color: #aaa; font-size: 14px; }
+    .spinner { display: inline-block; width: 20px; height: 20px; border: 2px solid #e5e5e5; border-top-color: #7A1E1E; border-radius: 50%; animation: spin 0.7s linear infinite; margin-right: 8px; vertical-align: middle; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .empty { text-align: center; padding: 60px; color: #aaa; font-size: 14px; }
+
+    @media (max-width: 768px) {
+      .stats-row { grid-template-columns: repeat(2, 1fr); }
+      .filters { padding: 12px 16px; }
+      .table-wrap { padding: 0 16px 40px; }
+      .topbar { padding: 0 16px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── LOGIN ─────────────────────────────────────────── -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">AmaKachra</div>
+    <div class="login-sub">BMC Authority Dashboard — Restricted Access</div>
+    <input type="text" id="username" placeholder="Username" autocomplete="username" />
+    <input type="password" id="password" placeholder="Password" autocomplete="current-password" />
+    <button class="login-btn" onclick="doLogin()">Sign In</button>
+    <div class="login-error" id="login-error"></div>
+  </div>
+</div>
+
+<!-- ── DASHBOARD ──────────────────────────────────────── -->
+<div id="dashboard">
+  <div class="topbar">
+    <div class="topbar-logo"><span>Ama</span>କଚରା &nbsp;·&nbsp; Admin</div>
+    <div class="topbar-right">
+      <span style="font-size:13px;color:#888;" id="admin-name"></span>
+      <button class="logout-btn" onclick="doLogout()">Logout</button>
+    </div>
+  </div>
+
+  <div class="stats-row" id="stats-row">
+    <div class="stat-card"><div class="stat-label">Total Reports</div><div class="stat-value gray" id="s-total">—</div></div>
+    <div class="stat-card"><div class="stat-label">Active</div><div class="stat-value red" id="s-active">—</div></div>
+    <div class="stat-card"><div class="stat-label">In Progress</div><div class="stat-value orange" id="s-progress">—</div></div>
+    <div class="stat-card"><div class="stat-label">Resolved</div><div class="stat-value green" id="s-resolved">—</div></div>
+  </div>
+
+  <div class="filters">
+    <select class="filter-select" id="f-status" onchange="loadReports()">
+      <option value="">All Status</option>
+      <option value="active">Active</option>
+      <option value="in_progress">In Progress</option>
+      <option value="resolved">Resolved</option>
+    </select>
+    <select class="filter-select" id="f-severity" onchange="loadReports()">
+      <option value="">All Severity</option>
+      <option value="high">High</option>
+      <option value="medium">Medium</option>
+      <option value="low">Low</option>
+    </select>
+    <select class="filter-select" id="f-type" onchange="loadReports()">
+      <option value="">All Types</option>
+      <option value="Mixed dump">Mixed dump</option>
+      <option value="Construction debris">Construction debris</option>
+      <option value="Plastic waste">Plastic waste</option>
+      <option value="Food waste">Food waste</option>
+      <option value="Drain blockage">Drain blockage</option>
+    </select>
+    <button class="refresh-btn" onclick="refreshAll()">↻ Refresh</button>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Ward</th>
+          <th>Type</th>
+          <th>Severity</th>
+          <th>Status</th>
+          <th>Photo</th>
+          <th>Resolved Photo</th>
+          <th>Reported</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="reports-body">
+        <tr><td colspan="9" class="loading"><span class="spinner"></span>Loading reports…</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ── RESOLVE MODAL ──────────────────────────────────── -->
+<div class="modal-overlay" id="resolve-modal">
+  <div class="modal">
+    <h3>✅ Mark as Resolved</h3>
+    <p>Upload a photo of the cleaned area to confirm resolution.</p>
+    <div class="modal-report-info" id="modal-report-info"></div>
+    <div class="photo-upload-area" onclick="document.getElementById('resolve-photo-input').click()">
+      <input type="file" id="resolve-photo-input" accept="image/*" onchange="previewResolvePhoto(event)" />
+      <div id="upload-placeholder">📷 Tap to upload clean area photo<br/><small style="color:#aaa;font-size:11px;">Optional but recommended</small></div>
+    </div>
+    <img id="resolve-photo-preview" class="photo-preview" alt="Preview" />
+    <div class="modal-actions">
+      <button class="modal-cancel" onclick="closeResolveModal()">Cancel</button>
+      <button class="modal-confirm" onclick="confirmResolve()">Confirm Resolved</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── LIGHTBOX ───────────────────────────────────────── -->
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+  <div class="lightbox-close">✕</div>
+  <img id="lightbox-img" src="" alt="Photo" />
+</div>
+
+<script>
+  const API = 'http://localhost:5000/api';
+  let token = localStorage.getItem('ak_admin_token') || '';
+  let resolveTargetId = null;
+
+  // ── Auth ──────────────────────────────────────────────
+  async function doLogin() {
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value;
+    const errEl = document.getElementById('login-error');
+    errEl.style.display = 'none';
+
+    try {
+      const res = await fetch(`${API}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Login failed');
+      token = data.token;
+      localStorage.setItem('ak_admin_token', token);
+      document.getElementById('admin-name').textContent = `👤 ${data.admin.username}`;
+      showDashboard();
+    } catch (err) {
+      errEl.textContent = err.message;
+      errEl.style.display = 'block';
+    }
+  }
+
+  function doLogout() {
+    localStorage.removeItem('ak_admin_token');
+    token = '';
+    document.getElementById('dashboard').style.display = 'none';
+    document.getElementById('login-screen').style.display = 'flex';
+  }
+
+  // Auto-login if token exists
+  window.onload = () => {
+    if (token) showDashboard();
+    document.getElementById('password').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+  };
+
+  function showDashboard() {
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('dashboard').style.display = 'block';
+    refreshAll();
+  }
+
+  // ── Data ──────────────────────────────────────────────
+  async function apiCall(path, options = {}) {
+    const res = await fetch(`${API}${path}`, {
+      ...options,
+      headers: { 'Authorization': `Bearer ${token}`, ...options.headers },
+    });
+    if (res.status === 401) { doLogout(); return null; }
+    return res;
+  }
+
+  async function refreshAll() {
+    await Promise.all([loadStats(), loadReports()]);
+  }
+
+  async function loadStats() {
+    try {
+      const res = await fetch(`${API}/reports/stats`);
+      const data = await res.json();
+      document.getElementById('s-total').textContent = data.total ?? '—';
+      document.getElementById('s-active').textContent = data.active ?? '—';
+      document.getElementById('s-progress').textContent = data.in_progress ?? '—';
+      document.getElementById('s-resolved').textContent = data.resolved ?? '—';
+    } catch {}
+  }
+
+  async function loadReports() {
+    const tbody = document.getElementById('reports-body');
+    tbody.innerHTML = `<tr><td colspan="9" class="loading"><span class="spinner"></span>Loading…</td></tr>`;
+
+    const status = document.getElementById('f-status').value;
+    const severity = document.getElementById('f-severity').value;
+    const type = document.getElementById('f-type').value;
+    const params = new URLSearchParams();
+    if (status) params.append('status', status);
+    if (severity) params.append('severity', severity);
+    if (type) params.append('type', type);
+
+    try {
+      const res = await fetch(`${API}/reports?${params}`);
+      const data = await res.json();
+      const reports = data.reports || [];
+
+      if (reports.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="empty">No reports found</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = reports.map(r => `
+        <tr id="row-${r.id}">
+          <td><div class="report-id">${r.id}</div></td>
+          <td>
+            <div class="ward-name">${r.wardName}</div>
+            <div class="ward-zone">${r.zone || ''}</div>
+          </td>
+          <td>${r.type}</td>
+          <td><span class="badge ${r.severity}">${r.severity}</span></td>
+          <td><span class="badge ${r.status}">${r.status.replace('_', ' ')}</span></td>
+          <td>
+            ${r.photo
+              ? `<img class="photo-thumb" src="${r.photo}" onclick="openLightbox('${r.photo}')" title="View report photo" />`
+              : `<div class="no-photo">📷</div>`}
+          </td>
+          <td>
+            ${r.resolvedPhoto
+              ? `<img class="photo-thumb" src="${r.resolvedPhoto}" onclick="openLightbox('${r.resolvedPhoto}')" title="View resolved photo" style="border-color:#bbf7d0;" />`
+              : `<div class="no-photo" style="font-size:12px;color:#ccc;">—</div>`}
+          </td>
+          <td style="white-space:nowrap;color:#888;font-size:12px;">${formatDate(r.reportedAt)}</td>
+          <td>
+            <div class="actions">
+              ${r.status !== 'in_progress' && r.status !== 'resolved'
+                ? `<button class="btn btn-progress" onclick="updateStatus('${r.id}', 'in_progress')">In Progress</button>`
+                : ''}
+              ${r.status !== 'resolved'
+                ? `<button class="btn btn-resolve" onclick="openResolveModal('${r.id}', '${r.wardName}', '${r.type}')">Resolve</button>`
+                : ''}
+              <button class="btn btn-directions" onclick="openDirections(${r.lat}, ${r.lng})">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l19-9-9 19-2-8-8-2z"/></svg>
+                Directions
+              </button>
+              <button class="btn btn-delete" onclick="deleteReport('${r.id}')">Delete</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+    } catch (err) {
+      tbody.innerHTML = `<tr><td colspan="9" class="empty">Failed to load reports. Is the backend running?</td></tr>`;
+    }
+  }
+
+  // ── Actions ───────────────────────────────────────────
+  async function updateStatus(id, status) {
+    const formData = new FormData();
+    formData.append('status', status);
+    try {
+      const res = await apiCall(`/reports/${id}/status`, { method: 'PATCH', body: formData });
+      if (res?.ok) { await refreshAll(); }
+    } catch (err) { alert('Failed to update status'); }
+  }
+
+  async function deleteReport(id) {
+    if (!confirm(`Delete report ${id}? This cannot be undone.`)) return;
+    try {
+      const res = await apiCall(`/reports/${id}`, { method: 'DELETE' });
+      if (res?.ok) { await refreshAll(); }
+    } catch { alert('Failed to delete report'); }
+  }
+
+  function openDirections(lat, lng) {
+    window.open(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`, '_blank');
+  }
+
+  // ── Resolve modal ─────────────────────────────────────
+  function openResolveModal(id, wardName, type) {
+    resolveTargetId = id;
+    document.getElementById('modal-report-info').innerHTML = `<strong>${wardName}</strong>${type} · Report ID: ${id}`;
+    document.getElementById('resolve-photo-preview').style.display = 'none';
+    document.getElementById('upload-placeholder').style.display = 'block';
+    document.getElementById('resolve-photo-input').value = '';
+    document.getElementById('resolve-modal').classList.add('open');
+  }
+
+  function closeResolveModal() {
+    document.getElementById('resolve-modal').classList.remove('open');
+    resolveTargetId = null;
+  }
+
+  function previewResolvePhoto(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const preview = document.getElementById('resolve-photo-preview');
+    preview.src = URL.createObjectURL(file);
+    preview.style.display = 'block';
+    document.getElementById('upload-placeholder').style.display = 'none';
+  }
+
+  async function confirmResolve() {
+    if (!resolveTargetId) return;
+    const fileInput = document.getElementById('resolve-photo-input');
+    const formData = new FormData();
+    formData.append('status', 'resolved');
+    if (fileInput.files[0]) formData.append('resolvedPhoto', fileInput.files[0]);
+
+    try {
+      const res = await apiCall(`/reports/${resolveTargetId}/status`, { method: 'PATCH', body: formData });
+      if (res?.ok) {
+        closeResolveModal();
+        await refreshAll();
+      } else {
+        alert('Failed to resolve report');
+      }
+    } catch { alert('Failed to resolve report'); }
+  }
+
+  // ── Lightbox ──────────────────────────────────────────
+  function openLightbox(url) {
+    document.getElementById('lightbox-img').src = url;
+    document.getElementById('lightbox').classList.add('open');
+  }
+  function closeLightbox() {
+    document.getElementById('lightbox').classList.remove('open');
+  }
+
+  // ── Helpers ───────────────────────────────────────────
+  function formatDate(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    return d.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+      + ' ' + d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+  }
+</script>
+</body>
+</html>
